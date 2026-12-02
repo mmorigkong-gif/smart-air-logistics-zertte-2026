@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08121c">
+  <meta name="description" content="Интерактивный 3D-симулятор авиалогистики с ИИ-диспетчером, центровкой груза и погодным мониторингом аэропортов Казахстана.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Smart Air-Logistics — 3D-симулятор авиалогистики">
+  <meta property="og:description" content="Изучайте управление авиационными грузами, центровку воздушного судна и работу наземной техники в интерактивном симуляторе.">
+  <meta property="og:locale" content="ru_RU">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Smart Air-Logistics — 3D-симулятор авиалогистики">
+  <meta name="twitter:description" content="Интерактивный учебный симулятор авиалогистики и диспетчеризации аэропорта.">
+  <title>Smart Air-Logistics — 3D-симулятор авиалогистики</title>
+  <link rel="stylesheet" href="./style.css?v=20261118-4">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/package/build/three.module.js",
+        "three/addons/": "./vendor/three/package/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="./app.js?v=20261118-4"></script>
+</head>
+<body>
+  <div class="file-protocol-warning" id="file-protocol-warning" hidden>
+    <div class="file-warning-card">
+      <span class="file-warning-icon">!</span>
+      <p class="eyebrow">SMART AIR-LOGISTICS</p>
+      <h2 id="file-warning-title">Откройте проект через VS Code Live Server</h2>
+      <p id="file-warning-description">Сейчас страница открыта как <code>file://</code>. В этом режиме браузер блокирует ES-модули Three.js, поэтому 3D-сцена и кнопки не запускаются.</p>
+      <ol><li>Откройте папку проекта в VS Code.</li><li>Откройте <code>index.html</code>.</li><li>Нажмите <strong>Go Live</strong> в правом нижнем углу VS Code.</li></ol>
+      <p class="file-warning-note">Для работы 3D-сцены откройте страницу по HTTP или HTTPS — например, через VS Code Live Server.</p>
+    </div>
+  </div>
+  <script>
+    const startupWarning = document.getElementById('file-protocol-warning');
+    if (location.protocol === 'file:') {
+      startupWarning.hidden = false;
+    } else if (typeof HTMLScriptElement.supports !== 'function' || !HTMLScriptElement.supports('importmap')) {
+      document.getElementById('file-warning-title').textContent = 'Обновите браузер для запуска 3D-сцены';
+      document.getElementById('file-warning-description').textContent = 'Для работы проекта нужны JavaScript-модули, import maps и WebGL. Используйте актуальный Chrome, Edge, Firefox или Safari.';
+      startupWarning.querySelector('ol').hidden = true;
+      startupWarning.querySelector('.file-warning-note').textContent = 'После обновления браузера откройте проект по адресу http:// или https://.';
+      startupWarning.hidden = false;
+    } else {
+      window.setTimeout(() => {
+        if (!document.documentElement.dataset.appReady) {
+          document.getElementById('file-warning-title').textContent = 'Не загрузилась 3D-сцена';
+          document.getElementById('file-warning-description').textContent = 'Не загрузились локальные файлы проекта. Проверьте папку vendor/three и запустите страницу через локальный сервер.';
+          startupWarning.hidden = false;
+        }
+      }, 12000);
+    }
+  </script>
+  <main class="application-shell">
+    <section class="viewport-panel" aria-label="Трёхмерная сцена аэропорта">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Smart Air Logistics — главная">
+          <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 18.2 29 6l-8.5 21-4.1-8-8.4 4.8 2.3-7.4L3 18.2Z" fill="currentColor"/><path d="m10.3 16.5 8.8-5.7-5.4 8.2" fill="none" stroke="#07121b" stroke-width="1.3"/></svg></span>
+          <span><strong>SMART AIR</strong><small>LOGISTICS CONTROL</small></span>
+        </a>
+        <div class="live-status"><span class="live-dot"></span> СИСТЕМА АКТИВНА <span class="status-divider"></span><span id="local-clock">--:--:--</span></div>
+        <button class="passport-trigger" id="open-project-passport" type="button" data-passport="button">ZERTTE 2026 • Паспорт</button>
+        <button class="icon-button help-button" id="help-button" aria-label="Подсказка" title="Как пользоваться">?</button>
+      </header>
+
+      <div class="scene-wrap" id="scene-wrap">
+        <canvas id="scene-canvas" aria-label="Интерактивная 3D-сцена перрона аэропорта"></canvas>
+        <div class="webgl-fallback" id="webgl-fallback" role="status" aria-live="polite" hidden><span class="webgl-fallback-icon">3D</span><h2 data-webgl="title">3D-сцена недоступна</h2><p data-webgl="description">В этом браузере WebGL отключён или не поддерживается. Включите аппаратное ускорение или откройте проект в современном браузере. Панель управления остаётся доступна.</p></div>
+        <div class="scene-vignette"></div>
+        <div class="scene-heading"><span class="eyebrow">АЭРОПОРТ · ГРУЗОВОЙ ТЕРМИНАЛ</span><h1>Перрон <span>ALA</span></h1><p id="scene-sector-label">ALA Cargo Apron · сектор грузовых операций</p></div>
+        <div class="scene-weather"><span id="scene-weather-icon" class="weather-icon">☀</span><span><strong id="scene-weather-temperature">+18°C</strong><small id="scene-weather-wind">ЖЕЛ 4 м/с · 240°</small></span></div>
+        <div class="scene-legend"><span><i class="legend-dot dot-blue"></i>Срочный груз</span><span><i class="legend-dot dot-green"></i>Стандартный</span><span><i class="legend-line"></i>Маршрут GPS/ГЛОНАСС</span></div>
+        <div class="scene-feature-controls"><button class="scene-mode-button" id="xray-toggle" type="button" aria-pressed="false">◉ <span data-mode-label>Прозрачный фюзеляж</span></button><button class="scene-mode-button hatch-toggle" id="toggle-cargo-doors" type="button">↗ <span id="toggle-cargo-doors-label">Открыть / закрыть грузовые люки</span></button></div>
+        <div class="scene-controls">
+          <div class="view-switcher" role="group" aria-label="Ракурс камеры">
+            <button class="view-button active" data-view="overview">Общий вид перрона</button>
+            <button class="view-button" data-view="cargo">Грузовые отсеки (Load Control)</button>
+            <button class="view-button" data-view="gps">Вид сверху (GPS/ГЛОНАСС)</button>
+          </div>
+          <div class="scene-extra-controls"><button id="reset-scene" class="reset-scene-button" type="button">↺ <span>Сбросить сцену</span></button><div class="zoom-controls"><button id="zoom-in" aria-label="Приблизить">+</button><button id="zoom-out" aria-label="Отдалить">−</button></div></div>
+        </div>
+        <div class="scene-hint"><span class="mouse-hint">↖</span> Выберите объект на сцене для инспекции</div>
+        <div class="scene-loader" id="scene-loader"><span class="loader-ring"></span><span>Подготовка перрона…</span></div>
+        <div class="inspector-card" id="inspector-card" hidden>
+          <button class="inspector-close" id="inspector-close" aria-label="Закрыть">×</button>
+          <div class="inspector-kicker" id="inspector-kicker">ОБЪЕКТ</div><h2 id="inspector-title">Самолёт</h2>
+          <p id="inspector-description">Грузовой самолёт</p><div class="inspector-stats" id="inspector-stats"></div><div class="inspector-actions" id="inspector-actions"></div>
+        </div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+      <footer class="viewport-footer"><span>SCENE ENGINE <b>THREE.JS 0.160</b></span><span>ALA CARGO APRON <b>43.3521 N&nbsp; 77.0405 E</b></span><span>СИМУЛЯЦИЯ <b id="sim-state">ОЖИДАНИЕ</b></span></footer>
+    </section>
+
+    <aside class="control-panel" aria-label="Панель диспетчера">
+      <div class="panel-scroll">
+        <div class="panel-title-row"><div><span class="eyebrow">ОПЕРАЦИОННЫЙ ЦЕНТР</span><h2>ИИ-диспетчер</h2></div><div class="panel-title-tools"><div class="language-switch" role="group" aria-label="Выбор языка интерфейса"><button type="button" data-language="kk" aria-pressed="true" class="active">ҚАЗ</button><button type="button" data-language="ru" aria-pressed="false">РУС</button><button type="button" data-language="en" aria-pressed="false">ENG</button></div><span class="ai-badge"><span></span> AI ONLINE</span></div></div>
+        <p class="panel-intro">Анализируйте ситуацию и координируйте наземные операции в реальном времени.</p>
+        <div class="mode-switch" role="group" aria-label="Режим работы">
+          <button type="button" class="mode-switch-button active" data-mode="dispatcher" data-trainer-ui="dispatcherMode" aria-pressed="true">Режим диспетчера (Симуляция)</button>
+          <button type="button" class="mode-switch-button" data-mode="trainer" data-trainer-ui="trainerMode" aria-pressed="false">Режим тренажёра (Обучение студентов)</button>
+        </div>
+        <section id="trainer-panel" class="trainer-panel" aria-labelledby="trainer-title" hidden>
+          <div class="trainer-heading"><span><small data-trainer-ui="trainingTask">ПРАКТИЧЕСКАЯ ЗАДАЧА</small><strong id="trainer-title" data-trainer-ui="trainerTitle">Тренажёр авиационного колледжа</strong></span><button id="new-training-task" type="button" class="load-button" data-trainer-ui="newTask">Новая задача</button></div>
+          <p id="trainer-task-text" class="trainer-task-text" data-trainer-ui="taskWaiting">Выберите «Новая задача», чтобы начать тренировку.</p>
+          <div class="trainer-score-row"><span data-trainer-ui="scoreLabel">Оценка выполнения</span><strong id="trainer-score">0%</strong></div>
+          <div class="trainer-score-track"><i id="trainer-score-bar"></i></div>
+          <div id="trainer-feedback" class="trainer-feedback" aria-live="polite"></div>
+        </section>
+
+      <section class="panel-section aircraft-picker-section"><div class="section-heading"><h3>Выберите самолёт</h3><span class="model-type">ПРОЦЕДУРНЫЕ 3D-МОДЕЛИ</span></div><div class="aircraft-choices" role="group" aria-label="Выбрать модель самолёта"><button type="button" class="aircraft-choice active" data-aircraft-model="dreamlifter" aria-pressed="true"><span class="aircraft-3d-mark" aria-hidden="true">3D</span><b>B747 LCF</b><span id="model-label-dreamlifter">Dreamlifter</span></button><button type="button" class="aircraft-choice" data-aircraft-model="c17" aria-pressed="false"><span class="aircraft-3d-mark" aria-hidden="true">3D</span><b>C-17</b><span id="model-label-c17">Globemaster III</span></button><button type="button" class="aircraft-choice" data-aircraft-model="generic" aria-pressed="false"><span class="aircraft-3d-mark" aria-hidden="true">3D</span><b>MODEL 03</b><span id="model-label-generic">Двухдвигательный</span></button></div></section>
+
+        <section class="panel-section api-section">
+          <div class="section-heading"><h3>Подключение Gemini</h3><span class="optional-label">ОПЦИОНАЛЬНО</span></div>
+          <label class="field-label" for="api-key" data-api-key-label>Gemini API Key</label>
+          <div class="api-input-wrap"><input id="api-key" type="password" placeholder="Вставьте Gemini API Key" autocomplete="off" spellcheck="false"><button type="button" class="reveal-key" id="toggle-key" aria-label="Показать ключ" title="Показать ключ">◉</button></div>
+          <small class="api-key-note" data-api-key-note>Ключ хранится только в этом браузере. Для публичной демонстрации рекомендуем автономный режим.</small>
+          <div class="api-server-status" id="api-server-status" data-state="demo"><i></i><span><strong id="api-status-title">Автономный демо-режим</strong><small id="api-status-detail">Gemini подключается только при наличии вашего ключа</small></span><button type="button" id="retry-ai-server" aria-label="Проверить ключ Gemini">↻</button></div>
+          <label class="demo-toggle"><input id="demo-mode" type="checkbox" checked><span class="toggle-track"><i></i></span><span><strong>Автономный демо-режим</strong><small>Работает без API-ключа</small></span></label>
+        </section>
+
+        <section class="panel-section ethics-section" aria-labelledby="ethics-title">
+          <div class="section-heading"><h3 id="ethics-title" data-ethics="title">ЖИ әдебі, қауіпсіздік және ашықтық / Этика ИИ, безопасность и прозрачность</h3><span class="step-label" data-ethics="tag">AI · HUMAN CONTROL</span></div>
+          <div class="ethics-copy">
+            <p><b data-ethics="geminiLabel">Gemini API</b><span data-ethics="geminiText"> — языковой анализ диспетчерской ситуации и классификация описания груза.</span></p>
+            <p><b data-ethics="mathLabel">Локальные алгоритмы</b><span data-ethics="mathText"> — расчёт MAC % и маршрутов GPS/ГЛОНАСС; результаты вычисляются детерминированно.</span></p>
+            <p data-ethics="privacy">Перед передачей описания груза в ИИ маскируются адреса почты, телефоны и 12-значные идентификаторы. Введите только данные, нужные для учебного сценария.</p>
+            <p data-ethics="dg">Опасный груз допускается только после сканирования и в изолированный слот; неподходящий отсек блокируется.</p>
+            <p class="ethics-disclaimer" data-ethics="disclaimer">Это учебный прототип. Проверки не заменяют сертифицированные процедуры IATA и решение ответственного специалиста.</p>
+          </div>
+          <p class="operator-decision" id="operator-decision-status" data-state="idle" aria-live="polite" data-ethics="waiting">ИИ предлагает план; погрузка начнётся только после подтверждения оператором.</p>
+          <button class="load-button confirm-ai-button" id="confirm-ai-decision" type="button" data-ethics="confirm" hidden>Подтвердить решение ИИ</button>
+          <div class="ethics-rationale" id="ai-rationale" hidden></div>
+        </section>
+
+        <section class="panel-section weather-section" aria-labelledby="weather-title">
+          <div class="section-heading"><h3 id="weather-title" data-weather-ui="weatherTitle">Метеорадар и погодные условия</h3><span class="step-label" data-weather-ui="weatherTag">METAR · LIVE</span></div>
+          <div id="live-weather-status" class="live-weather-status" data-state="loading" aria-live="polite"><span id="live-weather-label">Open-Meteo · получение текущей погоды…</span><button id="refresh-live-weather" type="button" aria-label="Обновить погоду" title="Обновить погоду">↻</button></div>
+          <label class="field-label" for="weather-mode" data-weather-ui="weatherModeLabel">Метеорологический сценарий</label>
+          <div class="select-wrap weather-select-wrap"><select id="weather-mode" aria-label="Метеорологический сценарий">
+            <option value="clear" data-weather-option="clear">Ясно (+18°C, ветер 4 м/с)</option>
+            <option value="storm" data-weather-option="storm">Боковой ветер и гроза (18 м/с)</option>
+            <option value="snow" data-weather-option="snow">Снегопад и обледенение (-7°C)</option>
+          </select><span>⌄</span></div>
+          <div class="weather-metrics-grid">
+            <div class="weather-metric"><span data-weather-ui="windDirectionLabel">Направление ветра</span><b id="weather-wind-direction">240°</b></div>
+            <div class="weather-metric"><span data-weather-ui="windSpeedLabel">Скорость ветра</span><b id="weather-wind-speed">4 м/с</b></div>
+            <div class="weather-metric"><span data-weather-ui="runwayFrictionLabel">Сцепление ВПП</span><b id="weather-runway-friction">0,82</b></div>
+            <div class="weather-metric"><span data-weather-ui="weatherTemperatureLabel">Температура</span><b id="weather-temperature">+18°C</b></div>
+          </div>
+          <div id="weather-notice" class="weather-notice" aria-live="polite" hidden></div>
+          <small class="weather-attribution">Данные: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></small>
+        </section>
+
+        <section class="panel-section hubs-section" aria-labelledby="hubs-title">
+          <div class="section-heading"><h3 id="hubs-title" data-hub-ui="hubTitle">Воздушные коридоры и хабы РК</h3><span class="step-label" data-hub-ui="hubTag">ЕВРОПА · АЗИЯ</span></div>
+          <div class="regional-corridor-flow" aria-label="Европа — Казахстан — Азия"><span data-hub-ui="europe">ЕВРОПА</span><i></i><b data-hub-ui="kazakhstan">ҚАЗАҚСТАН</b><i></i><span data-hub-ui="asia">АЗИЯ</span></div>
+          <div id="hub-airports" class="hub-airports" role="group" aria-label="Аэропорты Казахстана"></div>
+          <div class="hub-route-selects">
+            <div class="hub-route-field"><label class="field-label" for="route-origin" data-hub-ui="routeOrigin">Аэропорт вылета</label><div class="select-wrap"><select id="route-origin" data-hub-select="origin"></select><span>⌄</span></div></div>
+            <div class="hub-route-field"><label class="field-label" for="route-destination" data-hub-ui="routeDestination">Аэропорт назначения</label><div class="select-wrap"><select id="route-destination" data-hub-select="destination"></select><span>⌄</span></div></div>
+          </div>
+          <div id="regional-route-summary" class="regional-route-summary" aria-live="polite"></div>
+          <div class="maintenance-card" id="maintenance-card" data-state="ready" aria-live="polite">
+            <span class="maintenance-indicator"></span><div><b id="maintenance-status">Борт исправен / допущен к вылету</b><small id="maintenance-aircraft"></small></div>
+          </div>
+          <button id="assign-regional-route" type="button" class="secondary-button regional-route-button"><span>✳</span><span data-hub-ui="assignRoute">Проверить ТО и назначить рейс ИИ</span><span class="balance-arrow">↗</span></button>
+        </section>
+
+        <section class="panel-section scenario-section">
+          <div class="section-heading"><h3>Сценарий операции</h3><span class="step-label">01 — 02</span></div>
+          <label class="field-label" for="scenario-select">Выберите ситуацию</label>
+          <div class="select-wrap"><select id="scenario-select">
+            <option value="delay">Задержка стыковочного рейса</option>
+            <option value="imbalance">Дисбаланс загрузки · 14 тонн</option>
+            <option value="peak">Пиковая нагрузка на перроне</option>
+            <option value="almatyWinter">Алматы (ALA): Зимний туман и пиковый транзит Европа–Азия</option>
+          </select><span>⌄</span></div>
+          <label class="field-label prompt-label" for="prompt-input">Дополнительные инструкции <span>НЕОБЯЗАТЕЛЬНО</span></label>
+          <textarea id="prompt-input" rows="3" placeholder="Например: приоритет — срочная доставка медикаментов…"></textarea>
+          <button id="run-analysis" class="primary-button"><span class="button-spark">✳</span><span>Запустить ИИ-анализ и симуляцию</span><span class="button-arrow">↗</span></button>
+          <div class="analysis-result" id="analysis-result" aria-live="polite" hidden></div>
+        </section>
+
+        <section class="panel-section warehouse-section" aria-labelledby="warehouse-title">
+          <div class="section-heading"><h3 id="warehouse-title" data-warehouse="title">Интеллектуальная сортировка AWB</h3><span class="step-label" data-warehouse="tag">СКЛАД · РЕЙСЫ</span></div>
+          <p class="warehouse-intro" data-warehouse="intro">Примите партию по электронной накладной, распределите её по зонам и сформируйте загрузочную ведомость.</p>
+          <div class="warehouse-form-grid">
+            <label class="field-label" for="awb-number" data-warehouse="awbLabel">Номер электронной накладной AWB</label>
+            <input id="awb-number" class="warehouse-input" type="text" maxlength="24" placeholder="Например, 999-12345675" autocomplete="off">
+            <label class="field-label" for="cargo-type" data-warehouse="cargoLabel">Тип груза в партии</label>
+            <div class="select-wrap"><select id="cargo-type"><option value="ecommerce">Стандартный e-commerce</option><option value="pharma">Фармацевтика · +2…+8 °C</option><option value="dangerous">Опасный груз · Dangerous Goods</option></select><span>⌄</span></div>
+            <label class="field-label" for="cargo-quantity" data-warehouse="quantityLabel">Количество ULD</label>
+            <input id="cargo-quantity" class="warehouse-input" type="number" min="1" max="12" value="3">
+          </div>
+          <button id="sort-awb" class="primary-button warehouse-sort" type="button"><span class="button-spark">✳</span><span data-warehouse="sortButton">Автосортировка ИИ</span><span class="button-arrow">↗</span></button>
+          <div class="warehouse-result" id="warehouse-result" aria-live="polite" hidden></div>
+          <button id="simulate-connection-delay" class="disruption-button" type="button"><span>◷</span><span data-warehouse="delayButton">Задержка стыковочного рейса (погодные условия)</span></button>
+          <div class="disruption-result" id="disruption-result" aria-live="polite" hidden></div>
+        </section>
+
+        <section class="panel-section custom-cargo-section" aria-labelledby="custom-cargo-title">
+          <div class="section-heading"><h3 id="custom-cargo-title" data-custom="title">Приём и ИИ-сортировка груза</h3><span class="step-label" data-custom="tag">AWB · LOAD CONTROL</span></div>
+          <p class="warehouse-intro" data-custom="intro">Введите описание и вес: система определит категорию, контейнер, отсек и инструкцию обработки.</p>
+          <label class="field-label" for="custom-cargo-name" data-custom="nameLabel">Название или описание груза</label>
+          <input class="warehouse-input" id="custom-cargo-name" type="text" maxlength="180" placeholder="Например: Вакцина Pfizer, Срочные посылки e-commerce, Литиевые батареи..." autocomplete="off">
+          <label class="field-label" for="custom-cargo-weight" data-custom="weightLabel">Вес груза, кг</label>
+          <input class="warehouse-input" id="custom-cargo-weight" type="number" min="10" max="15000" step="10" value="750">
+          <button id="sort-custom-cargo" class="primary-button warehouse-sort" type="button"><span class="button-spark">✳</span><span data-custom="sortButton">Рассчитать и отсортировать груз (ИИ)</span><span class="button-arrow">↗</span></button>
+          <div id="custom-cargo-result" class="custom-cargo-result" aria-live="polite" hidden></div>
+        </section>
+
+        <section class="panel-section terminal-scan-section" aria-labelledby="terminal-scan-title">
+          <div class="section-heading"><h3 id="terminal-scan-title" data-terminal="title">Терминал: AWB, рентген-контроль и Computer Vision</h3><span class="step-label" data-terminal="tag">ПРИЁМ ГРУЗА</span></div>
+          <p class="warehouse-intro" data-terminal="intro">Смоделируйте приём одной грузовой единицы. Проверка формирует AWB и добавляет допущенный груз в очередь погрузки.</p>
+          <label class="field-label" for="terminal-cargo-type" data-terminal="typeLabel">Тип груза для сканирования</label>
+          <div class="select-wrap terminal-type-select"><select id="terminal-cargo-type">
+            <option value="ecommerce" data-terminal="ecommerce">Стандартный e-commerce</option>
+            <option value="standard" data-terminal="standard">Стандартный груз</option>
+            <option value="pharma" data-terminal="pharma">Фармацевтика · +4 °C</option>
+            <option value="dangerous" data-terminal="dangerous">Опасный груз · Dangerous Goods</option>
+          </select><span>⌄</span></div>
+          <label class="terminal-temp-test"><input id="simulate-temp-excursion" type="checkbox"><span data-terminal="tempTest">Смоделировать отклонение температуры фармгруза</span></label>
+          <button id="scan-new-cargo" class="primary-button terminal-scan-button" type="button"><span class="button-spark">⌗</span><span data-terminal="scanButton">Сканировать новый груз (Computer Vision)</span><span class="button-arrow">↗</span></button>
+          <div id="terminal-cargo-card" class="terminal-cargo-card" aria-live="polite" hidden></div>
+        </section>
+
+        <section class="panel-section balance-section">
+          <div class="section-heading"><h3>Контроль центровки</h3><span class="live-label"><i></i> LIVE</span></div>
+          <div class="cg-summary"><span>Центр тяжести <b>CG</b></span><strong id="cg-value">28.4<span>% MAC</span></strong></div>
+          <div class="cg-scale"><div class="cg-track"><span class="cg-safe"></span><i class="cg-marker" id="cg-marker"></i><span class="cg-range-label label-min">15%</span><span class="cg-range-label label-max">35%</span></div><div class="cg-zones"><span>ЗАДНЯЯ</span><span>ДОПУСТИМАЯ ЗОНА</span><span>ПЕРЕДНЯЯ</span></div></div>
+          <div class="hold-row"><div class="hold-label"><span class="hold-icon hold-front">F</span><span><b id="front-hold-label">Передний отсек</b><small>Hold 1 · <span id="front-weight">0.0</span> т</small></span></div><span class="hold-capacity"><span id="front-capacity">0</span> / 8 ULD</span></div>
+          <div class="hold-meter"><i id="front-meter"></i></div>
+          <div class="hold-row"><div class="hold-label"><span class="hold-icon hold-aft">A</span><span><b id="aft-hold-label">Задний отсек</b><small>Hold 2 · <span id="aft-weight">0.0</span> т</small></span></div><span class="hold-capacity"><span id="aft-capacity">0</span> / 8 ULD</span></div>
+          <div class="hold-meter aft-meter"><i id="aft-meter"></i></div>
+          <button id="auto-balance" class="secondary-button"><span>✳</span> Автобалансировка ИИ <span class="balance-arrow">↗</span></button>
+          <div class="load-actions"><button id="load-front" class="load-button"><span>＋</span> Загрузить в Hold 1</button><button id="load-aft" class="load-button"><span>＋</span> Загрузить в Hold 2</button></div>
+          <button id="make-loadsheet" class="secondary-button loadsheet-button" type="button"><span>▤</span><span data-extra="loadsheetButton">Сформировать Loadsheet (Жүктеу картасы)</span><span class="balance-arrow">↗</span></button>
+        </section>
+
+        <section class="panel-section safety-section" aria-labelledby="safety-title">
+          <div class="section-heading"><h3 id="safety-title" data-extra="safetyTitle">Регламент безопасности перрона</h3><span class="step-label" data-extra="safetyTag">≤ 20 КМ/Ч</span></div>
+          <label class="field-label" for="apron-speed" data-extra="speedLabel">Скорость спецтехники</label>
+          <div class="speed-control"><div class="select-wrap"><select id="apron-speed" aria-label="Скорость спецтехники"><option value="18">18 км/ч</option><option value="20">20 км/ч</option><option value="22">22 км/ч</option><option value="25">25 км/ч</option></select><span>⌄</span></div><button id="apply-apron-speed" type="button" class="load-button" data-extra="applySpeed">Применить</button></div>
+          <p class="equipment-caption" data-extra="extraFleetTitle">Дополнительная техника на перроне</p>
+          <div class="support-equipment-list"><span data-extra="stairs">Пассажирский трап</span><span data-extra="belt">Багажный ленточный транспортёр</span><span data-extra="deicing">Машина противообледенительной обработки</span></div>
+          <div id="safety-notice" class="safety-notice" role="status" aria-live="polite" hidden></div>
+        </section>
+
+        <section class="panel-section fleet-section">
+          <div class="section-heading"><h3>Наземный парк</h3><button class="text-button" id="fleet-refresh">ОБЗОР →</button></div>
+          <div class="fleet-list"><button class="fleet-item" data-object="loader1"><span class="fleet-icon icon-blue">↗</span><span><b>Погрузчик 01</b><small>E-commerce · Готов</small></span><i class="fleet-indicator"></i></button><button class="fleet-item" data-object="loader2"><span class="fleet-icon icon-green">↗</span><span><b>Погрузчик 02</b><small>Стандартный · Готов</small></span><i class="fleet-indicator"></i></button><button class="fleet-item" data-object="tug"><span class="fleet-icon icon-orange">↗</span><span><b>Перронный тягач</b><small>Заправщик · В резерве</small></span><i class="fleet-indicator idle"></i></button></div>
+        </section>
+
+        <section class="panel-section model-section"><div class="section-heading"><h3>Своя 3D-модель</h3><span class="model-type">GLB / GLTF</span></div><label class="upload-button" for="model-file"><span class="upload-icon">↑</span><span><b>Загрузить .glb модель самолёта</b><small>Форматы .glb и .gltf · локально</small></span><span class="upload-arrow">↗</span></label><input id="model-file" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" hidden></section>
+        <section class="panel-section full-audit-section" aria-labelledby="full-audit-title">
+          <div class="section-heading"><div><h3 id="full-audit-title" data-audit-ui="title">Итоговый анализ сессии</h3><span class="step-label" data-audit-ui="tag">ЖУРНАЛ ДЕЙСТВИЙ · GEMINI</span></div></div>
+          <p class="warehouse-intro" data-audit-ui="intro">Соберите журнал загрузки, центровки, погоды и операций техники в таблицу заключения.</p>
+          <button id="run-full-audit" class="primary-button full-audit-button" type="button"><span class="button-spark">✳</span><span data-audit-ui="button">Сформировать полный анализ</span><span class="button-arrow">↗</span></button>
+          <div id="full-audit-result" class="full-audit-result" aria-live="polite" hidden></div>
+        </section>
+      </div>
+      <footer class="panel-footer"><span>SMART AIR-LOGISTICS <b>v1.0.4</b></span><span>НАУЧНЫЙ ПРОТОТИП <i></i></span></footer>
+    </aside>
+  </main>
+  <dialog id="loadsheet-modal" class="loadsheet-modal" aria-labelledby="loadsheet-title">
+    <div class="loadsheet-dialog-head"><div><span class="eyebrow" data-extra="loadsheetKicker">FLIGHT DOCUMENT</span><h2 id="loadsheet-title" data-extra="loadsheetTitle">Загрузочная ведомость рейса</h2></div><button id="loadsheet-close" class="inspector-close" type="button" aria-label="Закрыть">×</button></div>
+    <div id="loadsheet-content" class="loadsheet-content"></div>
+    <div class="loadsheet-dialog-actions"><button id="loadsheet-print" type="button" class="secondary-button" data-extra="printPdf">Печать / Сохранить PDF</button><button id="loadsheet-done" type="button" class="load-button" data-extra="close">Закрыть</button></div>
+  </dialog>
+  <dialog id="project-passport-modal" class="loadsheet-modal project-passport-modal" aria-labelledby="project-passport-title">
+    <div class="loadsheet-dialog-head"><div><span class="eyebrow" data-passport="kicker">ZERTTE CHAMPIONSHIP 2026 · AI</span><h2 id="project-passport-title" data-passport="title">Паспорт проекта Smart Air-Logistics</h2></div><button id="close-project-passport" class="inspector-close" type="button" aria-label="Закрыть" data-passport="close">×</button></div>
+    <div class="passport-content"><p data-passport="intro">Краткая карта прототипа по критериям, указанным для презентации проекта.</p><ol id="passport-criteria" class="passport-criteria"></ol><div class="passport-metrics"><div><span data-passport="turnaround">Модельная цель Turnaround</span><b>−15–20%</b></div><div><span data-passport="fuel">Модельная цель экономии топлива</span><b>2–4%</b></div></div><p class="passport-note" data-passport="note">Показатели — расчётные цели симуляции, а не результаты натурных измерений. Паспорт не является официальной оценкой жюри.</p></div>
+    <div class="loadsheet-dialog-actions"><button id="close-project-passport-done" type="button" class="load-button" data-passport="close">Закрыть</button></div>
+  </dialog>
+</body>
+</html>
