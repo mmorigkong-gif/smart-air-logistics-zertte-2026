@@ -194,7 +194,9 @@ function updateTrainerProgress(){
 }
 
 // Smart Air-Logistics — локальный учебный прототип. API-ключ используется только в браузере.
-const $ = (selector) => document.querySelector(selector);
+function $(selector) {
+  return document.querySelector(selector);
+}
 function timeoutSignal(timeoutMs){
   if(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function')return AbortSignal.timeout(timeoutMs);
   const controller=new AbortController();
